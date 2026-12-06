@@ -101,7 +101,9 @@ int main() {
         } else if (kvCommand == "INCR") {
         std::string key;
         ss >> key; 
-        std::cout << kv.incr(key) << std::endl; // Call the incr function of the keyValue class to increment the value associated with the given key
+
+        bool tf = kv.incr(key);
+        std::cout << tf << std::endl; // Call the incr function of the keyValue class to increment the value associated with the given key
 
         } else if (kvCommand == "DECR") {
         std::string key;

@@ -2,6 +2,16 @@
 #include <sstream> 
 #include <vector> 
 #include <string>
+#include <chrono>
+#include <optional>
+#pragma once
+#include <deque>
+#include <map>
+
+// Aliases for simplicity
+using KVPairs = std::vector<std::pair<std::string, std::string>>; // vector for storing key value pairs
+using HashMap = std::map<std::string, std::map<std::string, std::string>>;  // map for storing hashes
+using ListMap = std::map<std::string, std::deque<std::string>>; // map for storing lists
 
 class keyValue {
 public:
@@ -10,9 +20,17 @@ public:
     std::string get(const std::string& key);  // Function to retrieve the value associated with a key
     bool del(const std::string& key);    // Function to delete a key-value pair
     bool exists(const std::string& key); // Function to check if a key exists
-    void expire(const std::string& key, int seconds); // Function to set an expiration time for a key
+    bool expire(const std::string& key, int seconds); // Function to set an expiration time for a key
     void ttl(const std::string& key); // Function to retrieve the remaining time to live for a key
     void range(const std::string& start, const std::string& end); // Function to retrieve key-value pairs within a specified range
+
+    bool begin();
+    bool commit();
+    bool abort();
+    void lpush(const std::string& key, const std::string& value);
+    void rpush(const std::string& key, const std::string& value);
+    void lrange(const std::string& key, int start, int stop);
+
 
     void hset(const std::string& hash, const std::string& key, const std::string& value); // Function to set a field in a hash map
     void hget(const std::string& hash, const std::string& key); // Function to get a field from a hash map
@@ -20,8 +38,23 @@ public:
     bool incr(const std::string& key); // Function to increment the value associated with a key
     bool decr(const std::string& key); // Function to decrement the value associated with a key
     void flushdb(); // Function to clear all key-value pairs from the database
-    void updatedb(std::vector<std::pair<std::string, std::string>>& data); // Function to update the database file with the current key-value pairs
+    // REMOVING updatedb: void updatedb(std::vector<std::pair<std::string, std::string>>& data); 
     
 private:
-    std::vector<std::pair<std::string, std::string>> data;
+    KVPairs data; // declared vector using alias
+    HashMap hashes; 
+    ListMap lists;
+
+    void apply(const std::string& line); // Updating memory only
+    void append(const std::string& line); // for logging or holding in a transaction block
+    void writeToDisk(const std:: string& text); // Writing memory to disk
+
+    bool inTransaction = false; // Status for transactions
+    std::vector<std::string> pendingLog; // log lines held until a commit occurs
+    KVPairs dataBackup; // Stored at begin function
+    HashMap hashesBackup;
+    ListMap listsBackup;
+    
+    std::optional<int64_t> expiresAt; // Optional indicates value can be empty or store a 64 bit integer timestamp
+    std::vector<std::pair<std::string, int>> expiration; // key-value pair for holding key and it's expiration time
 };

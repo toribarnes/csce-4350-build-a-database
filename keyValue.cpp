@@ -23,21 +23,9 @@ keyValue::keyValue() {
 void keyValue::set(const std::string& key, const std::string& value) {
     // Implementation of the set function. Store the key-value pair in the data vector.
     
-    for ( auto& kv : data) { // Iterate through the data vector to check if the key already exists.
-        if (kv.first == key) {
-            // If the key already exists, update its value and return.
-            kv.second = value; // Update the value associated with the existing key.
-            updatedb(data);    // Call the updatedb function to update the database file with the new value.
-            return;            // Exit after updating the value.
-        } 
-    }
-    
-    data.push_back(make_pair(key, value)); // If the key does not already exist, append the new key-value pair to the data vector.
-
-    //Updating data.db file
-    std::ofstream outputFile("data.db", std::ios::app); // Open the data.db file in append mode
-    outputFile << key << " " << value << std::endl; // Write the key-value pair to the data.db file
-    outputFile.close(); // Close the data.db file
+    std::string line = "SET " + key + " " + value;
+    apply(line);  // Add new entry to memory
+    append(line); // Add new entry to data.db file
 }
 
 std::string keyValue::get(const std::string& key) {
@@ -51,15 +39,11 @@ std::string keyValue::get(const std::string& key) {
 }
 
 bool keyValue::del(const std::string& key) {
-    // Implementation of the del function. Remove the key-value pair associated with the given key.
-    for (auto it = data.begin(); it != data.end(); ++it) { // Iterate through the data vector to find the key-value pair to delete.
-        if (it->first == key) { // If the key is found, erase
-            data.erase(it);     // Delete the key-value pair from the data vector.
-            updatedb(data); // Call the updatedb function to update the database file without the deleted key-value pair.
-            return 1; // Exit after deleting the key-value pair.
-        }
-    }
-    return 0; // Return false if the key is not found.
+    if (!exists(key)) return false; // If the key is not found, return false
+    std::string line = "DEL " + key; 
+    apply(line); // Delete existing entry from memory
+    append(line); // Delete existing entry from data.db file
+    return true;
 }
 
 bool keyValue::exists(const std::string& key) {
@@ -72,14 +56,76 @@ bool keyValue::exists(const std::string& key) {
     return 0; // Return false if the key is not found.
 }
 
-void keyValue::updatedb(std::vector<std::pair<std::string, std::string>>& data) {
-    // Implementation of the updatedb function. Update the database file with the current key-value pairs.
-    std::ofstream outputFile("data.db", std::ios::trunc); // Open the log file in truncate mode to overwrite existing content
-    for (const auto& kv : data) {               // Iterate through the data vector to write each key-value pair to the data.db file.
-        outputFile << kv.first << " " << kv.second << std::endl; // Write the key-value pair to the log file.
+// Helper function "apply" used in public functions to update memory (not files)
+void keyValue::apply(const std::string& line) {
+    std::stringstream ss(line);
+    std::string command, key, value;
+    ss >> command >> key; // Reads command and key to determine next actions
+
+    if (command == "SET") {
+
+        ss >> value;
+
+        for (auto& kv : data) {
+            if (kv.first == key) { kv.second = value; return; }
+        }
+        data.push_back({key, value});
+    } else if (command == "DEL") {
+        for (auto it = data.begin(); it != data.end(); ++it) {
+            if (it->first == key) { data.erase(it); return; }
+        }
+    } else if (command =="HSET") {
+        std:: string field, value;
+        ss >> field >> value;
+        hashes[key][field] = value;
+    } else if (command == "LPUSH") {
+        std::string value;
+        ss >> value;
+        lists[key].push_front(value);
+    } else if (command == "RPUSH") {
+        std::string value;
+        ss >> value;
+        lists[key].push_back(value);
+    } else if (command == "FLUSHDB") {
+        // Wipe vectors and maps
+        data.clear(); 
+        hashes.clear(); 
+        lists.clear();
     }
-    outputFile.close(); // Close the log file after writing all key-value pairs.
 }
+
+// Helper function "append" used for checking if a transaction in progress. This determines whether the new entry will be written to the file now or put in a pending log
+void keyValue::append(const std::string& line) {
+    if (inTransaction) { pendingLog.push_back(line); return; } // If transaction is in progress, instead add the line to the pending log
+    writeToDisk(line + "\n"); // If transaction not in progress, write to file as usual
+}
+
+// Helper function "writeToDisk" appends new entry to data.db file
+void keyValue::writeToDisk(const std::string& line) {
+    std::ofstream out("data.db", std::ios::app); // Open data.db file in append only mode
+    out << line;
+    out.flush(); // Forces immediate write to disk
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 void keyValue::range(const std::string& start, const std::string& end) {
     // Implementation of the range function. Retrieve key-value pairs within the specified range.
@@ -91,10 +137,10 @@ void keyValue::range(const std::string& start, const std::string& end) {
     std::cout << "END" << std::endl; // Print "END" to indicate the end of the range output. Gradebot requirement. 
 }
 
-void keyValue::expire(const std::string& key, int seconds) {
+bool keyValue::expire(const std::string& key, int seconds) {
     // Implementation of the expire function. Set an expiration time for the given key.
     
-    
+    return true; // Placeholder
     
 }
 
@@ -121,31 +167,41 @@ void keyValue::ttl(const std::string& key) {
 
 bool keyValue::incr(const std::string& key) {
     // Implementation of the incr function. Increment the value associated with the given key.
-    for (auto& kv : data) { // Iterate through the data vector to find the key-value pair to increment.
-        if (kv.first == key) { // If the key is found, increment its value.
-            int value = stoi(kv.second); // Convert the value from string to integer.
-            value++;                      // Increment the integer value.
-            kv.second = std::to_string(value); // Convert the incremented value back to string and update it in the data vector.
-            updatedb(data);               // Call the updatedb function to update the database file with the new value.
-            return true;                       // Return true after incrementing the value.
-        }
+    
+    int number = 0; 
+    std::string newKey = "";
+
+    if (exists(key)) { // Check if the key exists in the key-value store.
+        std::string value = get(key); 
+        number = std::stoi(key);    // Convert from string to integer
+        number++;                   // Increment by 1
+        newKey = std::to_string(number);  // Convert from integer to string
+        del(key);           // Delete the old key-value pair before updating with the incremented key.
+        set(newKey, value); // Convert the incremented value back to string and update it in the key-value store.
+        return true;        // Return true after incrementing the value.
     }
+
     return false; // Return false if the key is not found.
 }
 
 bool keyValue::decr(const std::string& key) {
     // Implementation of the decr function. Decrement the value associated with the given key.
-    for (auto& kv : data) { // Iterate through the data vector to find the key-value pair to decrement.
-        if (kv.first == key) { // If the key is found, decrement its value.
-            int value = stoi(kv.second); // Convert the value from string to integer.
-            value--;                      // Decrement the integer value.
-            kv.second = std::to_string(value); // Convert the decremented value back to string and update it in the data vector.
-            updatedb(data);               // Call the updatedb function to update the database file with the new value.
-            return true;                       // Return true after decrementing the value.
-        }
+        int number = 0; 
+    std::string newKey = "";
+
+    if (exists(key)) { // Check if the key exists in the key-value store.
+        std::string value = get(key); 
+        number = std::stoi(key);    // Convert from string to integer
+        number--;                   // Increment by 1
+        newKey = std::to_string(number);  // Convert from integer to string
+        del(key);           // Delete the old key-value pair before updating with the incremented key.
+        set(newKey, value); // Convert the incremented value back to string and update it in the key-value store.
+        return true;        // Return true after incrementing the value.
     }
-    return false; // Return false if the key is not found.
+
+    return false;
 }
+
 
 void keyValue::flushdb() {
     // Implementation of the flushdb function. Clear all key-value pairs from the database.
