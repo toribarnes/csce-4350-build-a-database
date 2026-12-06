@@ -19,5 +19,5 @@ jobs:
       run: make
     
     - name: Lint
-      run: clang.tidy *.cpp -- -std=c++17
+      run: clang-tidy *.cpp -- -std=c++17
     
