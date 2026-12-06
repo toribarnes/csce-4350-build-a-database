@@ -20,7 +20,7 @@ jobs:
 
     - name: Test
       run: |
-        g++ -std=c++17 -o test kvTest.cpp keyValue.cpp
+        g++ -std=c++17 -o test kv_Test.cpp keyValue.cpp
         ./test
 
     - name: Lint
