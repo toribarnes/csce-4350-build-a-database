@@ -35,8 +35,8 @@ public:
     void hset(const std::string& hash, const std::string& key, const std::string& value); // Function to set a field in a hash map
     void hget(const std::string& hash, const std::string& key); // Function to get a field from a hash map
     void hgetall(const std::string& hash); // Function to get all fields from a hash map
-    bool incr(const std::string& key); // Function to increment the value associated with a key
-    bool decr(const std::string& key); // Function to decrement the value associated with a key
+    std::string incr(const std::string& key); // Function to increment the value associated with a key
+    std::string decr(const std::string& key); // Function to decrement the value associated with a key
     void flushdb(); // Function to clear all key-value pairs from the database
     // REMOVING updatedb: void updatedb(std::vector<std::pair<std::string, std::string>>& data); 
     

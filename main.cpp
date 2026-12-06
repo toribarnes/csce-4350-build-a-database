@@ -72,7 +72,13 @@ int main() {
 
         } else if (kvCommand == "RANGE") {
             std::string start, end;
-            ss >> start >> end; // Read the start and end keys from the input line
+            ss >> start >> end; 
+            
+            // Handling empty inputs
+            if (start == "\"\"") start = ""; 
+            if (end == "\"\"") end = ""; 
+
+            // Read the start and end keys from the input line
             kv.range(start, end); // Call the range function of the keyValue class to retrieve key-value pairs within the specified range
         
         } else if (kvCommand == "BEGIN") {

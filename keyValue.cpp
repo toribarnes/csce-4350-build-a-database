@@ -1,4 +1,5 @@
 #include <iostream>
+#include <algorithm>
 #include <sstream> 
 #include <vector> 
 #include <string>
@@ -163,29 +164,22 @@ bool keyValue::abort() {
     return true;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 void keyValue::range(const std::string& start, const std::string& end) {
     // Implementation of the range function. Retrieve key-value pairs within the specified range.
-    for (const auto& kv : data) { // Iterate through the data vector to find key-value pairs within the specified range.
-        if (kv.first >= start && kv.first <= end) { // Check if the key is within the specified range.
-            std::cout << kv.first << std::endl; // Print the key-value pair to standard output.
+    
+    std::vector<std::string> keys;
+
+    for (const auto& kv : data) {
+        if (kv.first >= start && (end.empty() || kv.first <= end)) {
+            keys.push_back(kv.first);
         }
     }
-    std::cout << "END" << std::endl; // Print "END" to indicate the end of the range output. Gradebot requirement. 
+
+    std::sort(keys.begin(), keys.end());      // put keys in alphabetical order
+    for (const auto& k : keys) std::cout << k << std::endl;
+    std::cout << "END" << std::endl;    
 }
+
 
 bool keyValue::expire(const std::string& key, int seconds) {
     // Implementation of the expire function. Set an expiration time for the given key.
@@ -227,7 +221,7 @@ void keyValue::ttl(const std::string& key) {
     std::cout << "Remaining time to live for key: " << key << " is not implemented." << std::endl;
 }
 
-bool keyValue::incr(const std::string& key) {
+std::string keyValue::incr(const std::string& key) {
     // Implementation of the incr function. Increment the value associated with the given key.
      int number = 0;
     if (exists(key)) {
@@ -235,10 +229,10 @@ bool keyValue::incr(const std::string& key) {
         catch (...) { return false; }       // catch if value isn't a number
     }
     set(key, std::to_string(number + 1));   // convert number to string, increment, and set
-    return true;
+    return number;
 }
 
-bool keyValue::decr(const std::string& key) {
+std::string keyValue::decr(const std::string& key) {
     // Implementation of the decr function. Decrement the value associated with the given key.
     int number = 0;
 
@@ -247,7 +241,7 @@ bool keyValue::decr(const std::string& key) {
         catch (...) { return false; }       // catch if value isn't a number
     }
     set(key, std::to_string(number - 1));   // convert number to string, decrement, and set
-    return true;
+    return number;
 }
 
 
