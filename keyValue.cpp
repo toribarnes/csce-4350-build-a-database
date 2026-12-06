@@ -221,18 +221,19 @@ void keyValue::ttl(const std::string& key) {
     std::cout << "Remaining time to live for key: " << key << " is not implemented." << std::endl;
 }
 
-std::string keyValue::incr(const std::string& key) {
+std::optional<int> keyValue::incr(const std::string& key) {
     // Implementation of the incr function. Increment the value associated with the given key.
-     int number = 0;
+    int number = 0;
     if (exists(key)) {
         try { number = std::stoi(get(key)); }
         catch (...) { return false; }       // catch if value isn't a number
     }
-    set(key, std::to_string(number + 1));   // convert number to string, increment, and set
+    number++;
+    set(key, std::to_string(number));   // convert number to string, decrement, and set
     return number;
 }
 
-std::string keyValue::decr(const std::string& key) {
+std::optional<int> keyValue::decr(const std::string& key) {
     // Implementation of the decr function. Decrement the value associated with the given key.
     int number = 0;
 
@@ -240,7 +241,8 @@ std::string keyValue::decr(const std::string& key) {
         try { number = std::stoi(get(key)); }   // Convert string to number
         catch (...) { return false; }       // catch if value isn't a number
     }
-    set(key, std::to_string(number - 1));   // convert number to string, decrement, and set
+    number--;
+    set(key, std::to_string(number));   // convert number to string, decrement, and set
     return number;
 }
 
