@@ -3,6 +3,7 @@
 #include <vector> 
 #include <string>
 #include <fstream>
+#include <filesystem>
 #include "keyValue.h" // Include the header file for the keyValue class
 
 keyValue::keyValue() {
@@ -22,7 +23,8 @@ keyValue::keyValue() {
         if (line == "BEGIN") {
             inBlock = true; blockStart = lineStart; txBlock.clear();  
         } else if (line == "COMMIT") { 
-            for (const auto& l : txBlock) apply(l); txBlock.clear(); 
+            for (const auto& l : txBlock) {
+                apply(l); txBlock.clear(); }
         } else if (inBlock) {
             txBlock.push_back(line);
         } else {
@@ -30,7 +32,7 @@ keyValue::keyValue() {
         }
         in.close(); // Close file 
 
-        // if(inBlock) std::filesystem::resize_file("data.db", blockStart); 
+        if(inBlock) std::filesystem::resize_file("data.db", blockStart); 
 
     }
 
@@ -141,7 +143,7 @@ bool keyValue::commit() {
     if (!inTransaction) return false; // Can only execute function if a transaction is in progress
     if (!pendingLog.empty()) {        // If pending log is not empty 
         std::string txBlock = "BEGIN\n"; // Transaction block
-        for (const auto& l : pendingLog) txBlock += 1 + "\n"; // Adds every log within pendingLog to the transaction block
+        for (const auto& line : pendingLog) txBlock += line + "\n"; // Adds every log within pendingLog to the transaction block
         txBlock += "COMMIT\n";
         writeToDisk(txBlock); // Write entire block to data.db file
     }
