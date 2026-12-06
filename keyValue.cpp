@@ -194,17 +194,29 @@ bool keyValue::expire(const std::string& key, int seconds) {
 
 void keyValue::hset(const std::string& hash, const std::string& key, const std::string& value) {
     // Implementation of the hset function. Set a field in a hash map.
-    
+    std::string line = "HSET " + hash + " " + key + " " + value;
+    apply(line);
+    append(line); 
 }
 
 void keyValue::hget(const std::string& hash, const std::string& key) {
-    // Implementation of the hget function. Get a field from a hash map.
-    
+    auto h = hashes.find(hash); // returns iterator
+    if (h != hashes.end()) {    // Looks for hash
+        auto f = h->second.find(key);   // h->second inner map 
+        if (f != h->second.end()) {
+            std::cout << f->second << std::endl;
+            return;
+        }
+    }
+    std::cout << "nil" << std::endl; // Could not find hash
 }
 
+// Gets all fields in a hash
 void keyValue::hgetall(const std::string& hash) {
-    // Implementation of the hgetall function. Get all fields from a hash map.
-    
+    auto h = hashes.find(hash);
+    if (h == hashes.end()) return;
+    for (const auto& [field, value] : h->second) // Iterates through and outputs all fields associated with the hash
+        std::cout << field << " " << value << std::endl; 
 }
 
 void keyValue::ttl(const std::string& key) {
@@ -215,39 +227,25 @@ void keyValue::ttl(const std::string& key) {
 
 bool keyValue::incr(const std::string& key) {
     // Implementation of the incr function. Increment the value associated with the given key.
-    
-    int number = 0; 
-    std::string newKey = "";
-
-    if (exists(key)) { // Check if the key exists in the key-value store.
-        std::string value = get(key); 
-        number = std::stoi(key);    // Convert from string to integer
-        number++;                   // Increment by 1
-        newKey = std::to_string(number);  // Convert from integer to string
-        del(key);           // Delete the old key-value pair before updating with the incremented key.
-        set(newKey, value); // Convert the incremented value back to string and update it in the key-value store.
-        return true;        // Return true after incrementing the value.
+     int number = 0;
+    if (exists(key)) {
+        try { number = std::stoi(get(key)); }
+        catch (...) { return false; }       // catch if value isn't a number
     }
-
-    return false; // Return false if the key is not found.
+    set(key, std::to_string(number + 1));   // convert number to string, increment, and set
+    return true;
 }
 
 bool keyValue::decr(const std::string& key) {
     // Implementation of the decr function. Decrement the value associated with the given key.
-        int number = 0; 
-    std::string newKey = "";
+    int number = 0;
 
-    if (exists(key)) { // Check if the key exists in the key-value store.
-        std::string value = get(key); 
-        number = std::stoi(key);    // Convert from string to integer
-        number--;                   // Increment by 1
-        newKey = std::to_string(number);  // Convert from integer to string
-        del(key);           // Delete the old key-value pair before updating with the incremented key.
-        set(newKey, value); // Convert the incremented value back to string and update it in the key-value store.
-        return true;        // Return true after incrementing the value.
+    if (exists(key)) {  // Check if exists
+        try { number = std::stoi(get(key)); }   // Convert string to number
+        catch (...) { return false; }       // catch if value isn't a number
     }
-
-    return false;
+    set(key, std::to_string(number - 1));   // convert number to string, decrement, and set
+    return true;
 }
 
 
@@ -257,3 +255,34 @@ void keyValue::flushdb() {
     std::ofstream outputFile("data.db", std::ios::trunc); // Open the data.db file in truncate mode to clear its content.
     outputFile.close(); // Close the data.db file after clearing its content.
 }
+
+// Left Push
+void keyValue::lpush(const std::string& key, const std::string& value) {
+    std::string line = "LPUSH " + key + " " + value;
+    apply(line);
+    append(line);
+}
+
+// Right Push
+void keyValue::rpush(const std::string& key, const std::string& value) {
+    std::string line = "RPUSH " + key + " " + value;
+    apply(line);
+    append(line);
+}
+
+// Find and output values in range
+void keyValue::lrange(const std::string& key, int start, int stop) {
+    auto it = lists.find(key); // Assign iterator
+    if (it == lists.end()) return; 
+    const std::deque<std::string>& l = it->second;
+
+    int len = static_cast<int>(l.size());
+    if (start < 0) start += len;            // -1 the last element
+    if (stop  < 0) stop  += len;
+    if (start < 0) start = 0;
+    if (stop >= len) stop = len - 1;
+
+    for (int i = start; i <= stop; ++i)     // if start > stop the loop doesn't run
+        std::cout << l[i] << std::endl;
+}
+
