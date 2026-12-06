@@ -24,7 +24,17 @@ keyValue::keyValue() {
 
 void keyValue::set(const string& key, const string& value) {
     // Implementation of the set function. Store the key-value pair in the data vector.
-    data.push_back(make_pair(key, value));
+    
+    for ( auto& kv : data) { // Iterate through the data vector to check if the key already exists.
+        if (kv.first == key) {
+            // If the key already exists, update its value and return.
+            kv.second = value; // Update the value associated with the existing key.
+            updatedb(data);    // Call the updatedb function to update the database file with the new value.
+            return;            // Exit after updating the value.
+        } 
+    }
+    
+    data.push_back(make_pair(key, value)); // If the key does not already exist, append the new key-value pair to the data vector.
 
     //Updating data.db file
     ofstream outputFile("data.db", ios::app); // Open the data.db file in append mode
@@ -39,7 +49,7 @@ string keyValue::get(const string& key) {
             return kv.second;
         }
     }
-    return ""; // Return an empty string if the key is not found.
+    return "There is no matching key."; // Return an empty string if the key is not found.
 }
 
 void keyValue::del(const string& key) {
@@ -79,8 +89,8 @@ void keyValue::range(const string& start, const string& end) {
         if (kv.first >= start && kv.first <= end) { // Check if the key is within the specified range.
             cout << kv.first << endl; // Print the key-value pair to standard output.
         }
-        cout << "END" << endl; // Print "END" to indicate the end of the range output. Gradebot requirement. 
     }
+    cout << "END" << endl; // Print "END" to indicate the end of the range output. Gradebot requirement. 
 }
 
 void keyValue::expire(const string& key, int seconds) {
