@@ -51,10 +51,10 @@ private:
 
     bool inTransaction = false; // Status for transactions
     std::vector<std::string> pendingLog; // log lines held until a commit occurs
-    KVPairs dataBackup; // Stored at begin function
-    HashMap hashesBackup;
-    ListMap listsBackup;
-    
+    KVPairs dataBackup;   // Stored at begin function as a copy of the KVPairs container
+    HashMap hashesBackup; // Stored at begin function as a copy of the HashMap container
+    ListMap listsBackup;  // Stored at begin function as a copy of the listsBackup container
+
     std::optional<int64_t> expiresAt; // Optional indicates value can be empty or store a 64 bit integer timestamp
     std::vector<std::pair<std::string, int>> expiration; // key-value pair for holding key and it's expiration time
 };

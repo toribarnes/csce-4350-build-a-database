@@ -107,11 +107,44 @@ void keyValue::writeToDisk(const std::string& line) {
     out.flush(); // Forces immediate write to disk
 }
 
+// Begin transaction if one is not already in progress
+bool keyValue::begin() {
+    if (inTransaction) return false; // Exit if a transaction is already in progress.
+    
+    // Create full copys of the following containers
+    dataBackup = data;
+    hashesBackup = hashes;
+    listsBackup = lists;
+    
+    pendingLog.clear();
+    inTransaction = true;
+    return true; 
+}
 
+// Commit transaction block to written memory in data.db file
+bool keyValue::commit() { 
+    if (!inTransaction) return false; // Can only execute function if a transaction is in progress
+    if (!pendingLog.empty()) {  // If pending log is not empty 
+        std::string txBlock = "BEGIN\n"; // Transaction block
+        for (const auto& l : pendingLog) txBlock += 1 + "\n"; // Adds every log within pendingLog to the transaction block
+        txBlock += "COMMIT\n";
+        writeToDisk(txBlock); // Write entire block to data.db file
+    }
+    pendingLog.clear();    // Clear pendingLog now that it has been used to complete a transaction
+    inTransaction = false; // Change status back to false to indicate transaction is complete
+    return true;
+}
 
-
-
-
+// Abort transaction and revert to most recent backup
+bool keyValue::abort() {
+    if (!inTransaction) return false; // If no transaction in progress, exit
+    data = std::move(dataBackup); 
+    hashes = std::move (hashesBackup);
+    lists = std::move (listsBackup);
+    pendingLog.clear(); // Wipe pendingLog
+    inTransaction = false; // Change status back to false to indicate transaction is complete 
+    return true;
+}
 
 
 
