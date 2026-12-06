@@ -8,16 +8,31 @@
 keyValue::keyValue() {
     // Constructor implementation. Replay the log to rebuild the in-memory index.  
 
-    // Read the data.db file to rebuild the in-memory index on program startup.
-    std::ifstream inputFile("data.db");     // Open the data.db file for reading
-    std::string line;                       // Variable to hold each line of input
-    while (getline(inputFile, line)) { // Read each line from the data.db file
-        std::stringstream ss(line);         // Create a stringstream to parse the line
-        std::string key, value;             
-        ss >> key >> value;            
-        data.push_back(make_pair(key, value)); // Store the key-value pair in the data vector
+    std::ifstream in("data.db"); // Open data.db
+    std::string line;
+    std::vector<std::string> txBlock; // Transaction block
+    bool inBlock = false;
+    std::streamoff blockStart = 0; // Where the open block began
+
+    while (true) {
+
+        std::streamoff lineStart = in.tellg();
+        if (!std::getline(in,line)) break; 
+
+        if (line == "BEGIN") {
+            inBlock = true; blockStart = lineStart; txBlock.clear();  
+        } else if (line == "COMMIT") { 
+            for (const auto& l : txBlock) apply(l); txBlock.clear(); 
+        } else if (inBlock) {
+            txBlock.push_back(line);
+        } else {
+            apply(line); } // Reads and repopulates memory using data.db
+        }
+        in.close(); // Close file 
+
+        // if(inBlock) std::filesystem::resize_file("data.db", blockStart); 
+
     }
-}
 
 
 void keyValue::set(const std::string& key, const std::string& value) {
@@ -111,7 +126,7 @@ void keyValue::writeToDisk(const std::string& line) {
 bool keyValue::begin() {
     if (inTransaction) return false; // Exit if a transaction is already in progress.
     
-    // Create full copys of the following containers
+    // Create full copies of the following containers
     dataBackup = data;
     hashesBackup = hashes;
     listsBackup = lists;
@@ -124,7 +139,7 @@ bool keyValue::begin() {
 // Commit transaction block to written memory in data.db file
 bool keyValue::commit() { 
     if (!inTransaction) return false; // Can only execute function if a transaction is in progress
-    if (!pendingLog.empty()) {  // If pending log is not empty 
+    if (!pendingLog.empty()) {        // If pending log is not empty 
         std::string txBlock = "BEGIN\n"; // Transaction block
         for (const auto& l : pendingLog) txBlock += 1 + "\n"; // Adds every log within pendingLog to the transaction block
         txBlock += "COMMIT\n";
@@ -141,7 +156,7 @@ bool keyValue::abort() {
     data = std::move(dataBackup); 
     hashes = std::move (hashesBackup);
     lists = std::move (listsBackup);
-    pendingLog.clear(); // Wipe pendingLog
+    pendingLog.clear();    // Wipe pendingLog
     inTransaction = false; // Change status back to false to indicate transaction is complete 
     return true;
 }
