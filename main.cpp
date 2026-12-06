@@ -10,8 +10,6 @@ int main() {
     keyValue kv; // Create an instance of the keyValue class
     std::string line; // Variable to hold each line of input
 
-    std::cout << "Enter commands (SET, GET, EXIT, etc.):" << std::endl; // FOR ME TESTING ONLY, MUST REMOVE LATER FOR GRADEBOT TESTING
-
     // Read entered inputType from standard input 
     while (getline(std::cin, line)) { 
         std::stringstream ss(line);
@@ -78,26 +76,58 @@ int main() {
             kv.range(start, end); // Call the range function of the keyValue class to retrieve key-value pairs within the specified range
         
         } else if (kvCommand == "BEGIN") {
+            // Start transaction but returns false if a transaction is already in progress.
+            if (!kv.begin()) {
+                std::cout << "ERR transaction already in progress." << std::endl;
+            }
 
         } else if (kvCommand == "COMMIT") {
-        
+            // Write the transactions logged changes to data.db. Returns false if a transaction is not open
+            if (!kv.commit()) {
+                std::cout << "ERR no transaction is in progress." << std::endl;
+            }
         } else if (kvCommand == "ABORT") {
-
+            // Roll back everything done since before BEGIN. Will return false if no transaction is open
+            if (!kv.abort()) {
+                std::cout << "ERR no transaction is in progress." << std::endl;
+            }
         } else if (kvCommand == "HSET") {
             //sets a field in a hash map
             std::string hash, key, value;
             ss >> hash >> key >> value; // Read the hash, key, and value from the input line
             kv.hset(hash, key, value); 
-        } else if (kvCommand == "HGET") {
 
+        } else if (kvCommand == "HGET") {
+            // Gets one field from a hash map
+            std::string hash, key;
+            ss >> hash >> key;
+            kv.hget(hash,key);
+            
         } else if (kvCommand == "HGETALL") {
-        
+            // Gets all fields and value in a hash map
+            std::string hash; 
+            ss >> hash;
+            kv.hgetall(hash);
+
         } else if (kvCommand == "LPUSH") {
-        
+            // Prepends a value to a list
+            std::string key, value;
+            ss >> key >> value;
+            kv.lpush(key, value);
+
         } else if (kvCommand == "RPUSH") {  
-        
+            // Appends a value to a list
+            std::string key, value;
+            ss >> key >> value;
+            kv.rpush(key, value);
+
         } else if (kvCommand == "LRANGE") {
-        
+            // Prints list of elements from start to stop
+            std::string key;
+            int start, stop;
+            ss >> key >> start >> stop;
+            kv.lrange(key, start, stop);
+
         } else if (kvCommand == "INCR") {
         std::string key;
         ss >> key; 
@@ -116,21 +146,6 @@ int main() {
         } else { // No matching command found, prints an error message
             std::cout << "Invalid command: " << kvCommand << std::endl;
         }
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     }
     return 0;
 }
