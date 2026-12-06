@@ -17,7 +17,12 @@ jobs:
 
     - name: Build
       run: make
-    
+
+    - name: Test
+      run: |
+        g++ -std=c++17 -o test kvTest.cpp keyValue.cpp
+        ./test
+
     - name: Lint
       run: clang-tidy *.cpp -- -std=c++17
     
