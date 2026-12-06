@@ -138,17 +138,25 @@ int main() {
         std::string key;
         ss >> key; 
 
-        bool tf = kv.incr(key);
-        std::cout << tf << std::endl; // Call the incr function of the keyValue class to increment the value associated with the given key
+        std::optional<int> result = kv.incr(key);
+        if (result) std::cout << *result << std::endl; // Prints the number stored within result
+        else std::cout << "ERR value is not an integer" << std::endl;
 
         } else if (kvCommand == "DECR") {
         std::string key;
         ss >> key; 
-        std::cout << kv.decr(key) << std::endl; // Call the decr function of the keyValue class to decrement the value associated with the given key
+
+        std::optional<int> result = kv.decr(key);
+        if (result) std::cout << *result << std::endl; // Prints the number stored within result
+        else std::cout << "ERR value is not an integer" << std::endl;
 
         } else if (kvCommand == "FLUSHDB") {
         kv.flushdb(); // Call the flushdb function of the keyValue class to clear all key-value pairs from the database
 
+        } else if (kvCommand == "LPOP") {
+            std::string key;
+            ss >> key;
+            kv.lpop(key);
         } else { // No matching command found, prints an error message
             std::cout << "Invalid command: " << kvCommand << std::endl;
         }

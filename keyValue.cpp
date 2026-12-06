@@ -109,6 +109,12 @@ void keyValue::apply(const std::string& line) {
         data.clear(); 
         hashes.clear(); 
         lists.clear();
+    } else if (command == "LPOP") {
+        auto it = lists.find(key);
+        if (it != lists.end() && !it->second.empty()) {
+            it->second.pop_front();                 // remove the first element
+                if (it->second.empty()) lists.erase(it); // don't leave an empty list behind
+        }
     }
 }
 
@@ -284,3 +290,14 @@ void keyValue::lrange(const std::string& key, int start, int stop) {
         std::cout << l[i] << std::endl;
 }
 
+void keyValue::lpop(const std::string& key) {
+    auto it = lists.find(key);
+    if (it == lists.end() || it->second.empty()) {
+        std::cout << "nil" << std::endl;
+        return;
+    }
+    std::cout << it->second.front() << std::endl;   // print BEFORE apply removes it
+    std::string line = "LPOP " + key;
+    apply(line);
+    append(line);
+}

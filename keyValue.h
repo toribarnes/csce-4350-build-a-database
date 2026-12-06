@@ -23,7 +23,7 @@ public:
     bool expire(const std::string& key, int seconds); // Function to set an expiration time for a key
     void ttl(const std::string& key); // Function to retrieve the remaining time to live for a key
     void range(const std::string& start, const std::string& end); // Function to retrieve key-value pairs within a specified range
-
+    void lpop(const std::string& key);
     bool begin();
     bool commit();
     bool abort();
