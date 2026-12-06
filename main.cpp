@@ -3,77 +3,77 @@
 #include <vector> 
 #include <string>
 #include "keyValue.h" // Include the header file for the keyValue class
-using namespace std;
+//using namespace std;
 
 int main() {
     
     keyValue kv; // Create an instance of the keyValue class
-    string line; // Variable to hold each line of input
+    std::string line; // Variable to hold each line of input
 
     std::cout << "Enter commands (SET, GET, EXIT, etc.):" << std::endl; // FOR ME TESTING ONLY, MUST REMOVE LATER FOR GRADEBOT TESTING
 
     // Read entered inputType from standard input 
-    while (getline(cin, line)) { 
-        stringstream ss(line);
-        string kvCommand;
+    while (getline(std::cin, line)) { 
+        std::stringstream ss(line);
+        std::string kvCommand;
         ss >> kvCommand; // Take the first word from the line. This word will the command type (e.g., SET, GET, EXIT, etc.)
 
         if (kvCommand == "SET") {
-            string key, value;  // Variables to hold the key and value
+            std::string key, value;  // Variables to hold the key and value
             ss >> key >> value; // Read the key and value from the input line
             kv.set(key, value); // Call the set function of the keyValue class
 
         } else if (kvCommand == "GET") {
-            string key;
-            string value;
+            std::string key;
+            std::string value;
             ss >> key;
             value = kv.get(key); // Call the get function of the keyValue class to retrieve the value associated with the given key
-            if (!value.empty()) { // Check if the value is not empty (i.e., the key exists)
-                cout << value << endl; // Print the retrieved value to standard output
-            } else {
-                cout << "nil" << endl; // Print a message indicating that the key was not found
-            }
+            std::cout << value << std::endl; // Print the retrieved value to standard output
 
         } else if (kvCommand == "EXIT") {
             break; // Exit the loop and gracefully terminate the program
 
         } else if (kvCommand == "DEL") {
-            string key;
+            std::string key;
             ss >> key;
-            kv.del(key);
+            bool value = kv.del(key);
+            std::cout << value << std::endl; // Call the del function of the keyValue class to delete the key-value pair associated with the given key
        
         } else if (kvCommand == "EXISTS") {
-            string key; 
+            std::string key; 
             ss >> key; 
-            kv.exists(key); // Call the exists function of the keyValue class to check if the key exists
+            std::cout << kv.exists(key) << std::endl; // Call the exists function of the keyValue class to check if the key exists
        
         } else if (kvCommand == "MSET") {
-            string key, value;
+            std::string key, value;
             while (ss >> key >> value) { // Read multiple key-value pairs from the input line
                 kv.set(key, value); // Call the set function of the keyValue class for each key-value pair
             }
     
         } else if (kvCommand == "MGET") {
-            string key, value;
+            std::string key, value;
             while (ss >> key) { // Read multiple keys from the input line
                 value = kv.get(key); // Call the get function of the keyValue class for each key
-                cout << value << endl; // Print the retrieved value 
+                if (value.empty()) { // Check if the value is empty (key not found)
+                    std::cout << "nil" << std::endl; // Print "nil" if the key is not found
+                } else {
+                    std::cout << value << std::endl; // Print the retrieved value 
+                }
             }
 
         } else if (kvCommand == "EXPIRE") {
-            string key;
+            std::string key;
             int seconds;
             ss >> key >> seconds; // Read the key and expiration time in seconds from the input
             kv.expire(key, seconds); // Call the expire function of the keyValue class to set the expiration time for the given key
 
         } else if (kvCommand == "TTL") {
-            string key;
+            std::string key;
             ss >> key; // Read the key from the input line
             kv.ttl(key); // Call the ttl function of the keyValue class to retrieve the remaining time to live
 
         } else if (kvCommand == "RANGE") {
-
-            string start, end;
+            std::string start, end;
             ss >> start >> end; // Read the start and end keys from the input line
             kv.range(start, end); // Call the range function of the keyValue class to retrieve key-value pairs within the specified range
         
@@ -85,7 +85,7 @@ int main() {
 
         } else if (kvCommand == "HSET") {
             //sets a field in a hash map
-            string hash, key, value;
+            std::string hash, key, value;
             ss >> hash >> key >> value; // Read the hash, key, and value from the input line
             kv.hset(hash, key, value); 
         } else if (kvCommand == "HGET") {
@@ -99,20 +99,20 @@ int main() {
         } else if (kvCommand == "LRANGE") {
         
         } else if (kvCommand == "INCR") {
-        string key;
+        std::string key;
         ss >> key; 
-        kv.incr(key); // Call the incr function of the keyValue class to increment the value associated with the given key
+        std::cout << kv.incr(key) << std::endl; // Call the incr function of the keyValue class to increment the value associated with the given key
 
         } else if (kvCommand == "DECR") {
-        string key;
+        std::string key;
         ss >> key; 
-        kv.decr(key); // Call the decr function of the keyValue class to decrement the value associated with the given key
+        std::cout << kv.decr(key) << std::endl; // Call the decr function of the keyValue class to decrement the value associated with the given key
 
         } else if (kvCommand == "FLUSHDB") {
         kv.flushdb(); // Call the flushdb function of the keyValue class to clear all key-value pairs from the database
 
         } else { // No matching command found, prints an error message
-            cout << "Invalid command: " << kvCommand << endl;
+            std::cout << "Invalid command: " << kvCommand << std::endl;
         }
 
     
